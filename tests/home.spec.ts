@@ -5,7 +5,7 @@ test.describe('résumé homepage', () => {
   test('exposes the essential navigation and contact links', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page).toHaveTitle('Yen Chang — Software Engineer');
+    await expect(page).toHaveTitle('Yen Chang');
     await expect(page.getByRole('heading', { level: 1, name: /Yen Chang/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /^GitHub/ })).toHaveAttribute(
       'href',
