@@ -7,6 +7,12 @@ test.describe('résumé homepage', () => {
 
     await expect(page).toHaveTitle('Yen Chang');
     await expect(page.getByRole('heading', { level: 1, name: /Yen Chang/i })).toBeVisible();
+    await expect(
+      page.getByText(
+        'Computer Science student at the University of Waterloo building reliable software, agentic developer tools, and high-performance ML systems.',
+        { exact: true },
+      ),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: /^GitHub/ })).toHaveAttribute(
       'href',
       'https://github.com/Fustigate8933',
