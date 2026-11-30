@@ -1,0 +1,271 @@
+---
+import SectionHeading from '../components/SectionHeading.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const projects = [
+  {
+    title: 'vLLM Inference Engine',
+    tools: 'PyTorch · Python · CUDA · C++',
+    bullets: [
+      'Built a core LLM serving engine from first principles, implementing KV caching, PagedAttention, block memory allocation, and continuous batching.',
+      'Achieved a 2× improvement in model throughput over naive inference baselines by batching concurrent sequences into single GPU forward passes.',
+      'Reduced peak memory usage from 1032MB to 967MB by implementing KV cache reuse to prevent full state recomputations during inference.',
+    ],
+  },
+  {
+    title: 'High-Frequency ML Trading Engine',
+    tools: 'C++ · CUDA · TensorRT · PyTorch · LightGBM',
+    bullets: [
+      'Achieved 22µs GPU inference by building a multi-threaded C++ pipeline with lock-free SPSC ring buffers, acquire/release memory ordering, and CPU core pinning across 3 pipeline stages.',
+      'Achieved 72.9% accuracy on the FI-2010 LOB benchmark by benchmarking LSTM vs LightGBM, identifying bid/ask volume imbalance at levels 1–3 over the last 5 ticks as the dominant predictor of short-term price movement.',
+      'Reduced inference overhead by 20% via CUDA Graph capture and FP16 TensorRT engine compilation, parsing NASDAQ ITCH 5.0 binary feeds into a full L2 order book with sub-microsecond feature extraction.',
+    ],
+  },
+];
+
+const roles = [
+  {
+    company: 'TSMC',
+    role: 'Software Engineer Intern',
+    dates: 'Jun 2026 — Aug 2026',
+    tools: 'Spring Boot · Azure · SQL · LangGraph · Prometheus · Grafana · Docker · kubectl',
+    bullets: [
+      'Built a LangGraph agentic migration pipeline using proprietary models to automate PL/SQL to Spring Boot modernization and restructure numerous Spring Boot services into a shared repository.',
+      'Developed MCP servers for schema retrieval, dependency mapping, code generation, production-derived test-data seeding, and automated compile, unit, and integration-test validation.',
+      'Automated multi-region microservice deployments across 10+ FAB datacenters by engineering Argo pipelines and containerizing backend services with Docker and Kubernetes.',
+      'Built Spring Boot 3 ETL pipelines for wafer-lithography telemetry, with 96% code coverage for processing logic spanning 7 production database tables.',
+    ],
+  },
+  {
+    company: 'Capital One',
+    role: 'Software Engineer Intern',
+    dates: 'Jan 2026 — Apr 2026',
+    tools: 'Vue.js · Node.js · AWS DynamoDB · AWS Fargate · Git',
+    bullets: [
+      'Boosted backend reliability by 10% under heavy concurrent load during peak hiring seasons by restructuring DynamoDB access patterns and implementing in-memory caching layers.',
+      'Architected blue-green deployments and automated multi-AZ failovers, enabling zero-downtime releases and preventing outages during surges of 10k+ concurrent requests.',
+    ],
+  },
+  {
+    company: 'Capital One',
+    role: 'Software Engineer Intern',
+    dates: 'May 2025 — Aug 2025',
+    tools: 'Vue.js · Node.js · AWS DynamoDB · AWS Fargate · Git',
+    bullets: [
+      'Decreased manual scheduling workload for recruiters by 70% and saved 50+ hours per hiring cycle by engineering an end-to-end interview platform using Vue.js and Node.js.',
+      'Built modular frontend components and integrated real-time calendar synchronization APIs to drive seamless platform adoption across internal teams.',
+      'Designed a normalized AWS DynamoDB schema and RESTful Node.js endpoints, accelerating candidate data retrieval speeds by 40%.',
+    ],
+  },
+  {
+    company: 'Oberlin College',
+    role: 'Computer Vision Research Student',
+    dates: 'Feb 2023 — Aug 2023',
+    tools: 'PyTorch · Diffusion Transformer',
+    bullets: [
+      'Created SinDiT, a PyTorch one-shot image-generation system adapting SinGAN and a Diffusion Transformer (DiT).',
+      'Engineered the diffusion training and sampling loop, including timestep-conditioned noise injection, noise-prediction training, and exponential-moving-average sampling to generate image variations from one-shot inputs.',
+      'Built configurable, logged experiments for controlled DiT evaluation; trained 128 × 128 models for 65K epochs within a 4 GiB GPU-memory budget on an NVIDIA GTX 1050 Ti.',
+    ],
+  },
+];
+---
+
+<BaseLayout>
+  <header class="site-header" aria-label="Site header">
+    <div class="site-identity">
+      <div class="theme-control" role="group" aria-label="Theme preference">
+        <button type="button" data-theme-option="system" aria-pressed="true">System</button>
+        <button type="button" data-theme-option="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
+      </div>
+      <a class="wordmark" href="#top">Yen Chang</a>
+    </div>
+    <nav aria-label="Primary navigation">
+      <a href="#work">Work</a>
+      <a href="#experience">Experience</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="content">
+    <section class="intro" id="top" aria-labelledby="page-title">
+      <div class="intro-meta">
+        <p class="eyebrow">Portfolio / 2026</p>
+        <p>Waterloo, Ontario</p>
+      </div>
+      <div class="intro-copy">
+        <p class="kicker">Software Engineer</p>
+        <h1 id="page-title">Yen<br />Chang</h1>
+        <p class="lede">
+          Computer Science student at the University of Waterloo working across GPU inference,
+          market-data ML systems, and production software.
+        </p>
+        <div class="link-row" aria-label="Professional links">
+          <a href="#experience">Résumé <span aria-hidden="true">↘</span></a>
+          <a href="https://github.com/Fustigate8933" rel="me external"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+          <a href="https://www.linkedin.com/in/yen-chang-uw" rel="me external"
+            >LinkedIn <span aria-hidden="true">↗</span></a
+          >
+          <a href="mailto:ian.chang@uwaterloo.ca">Email <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section work" id="work" aria-labelledby="work-title">
+      <SectionHeading index="01" title="Selected work" />
+      <div class="entry-list">
+        {
+          projects.map((project, index) => (
+            <article class="entry">
+              <div class="entry-label" aria-hidden="true">
+                0{index + 1}
+              </div>
+              <div class="entry-body">
+                <header class="entry-header">
+                  <div>
+                    <h3>{project.title}</h3>
+                    <p class="tools">{project.tools}</p>
+                  </div>
+                </header>
+                <ul>
+                  {project.bullets.map((bullet) => (
+                    <li>{bullet}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section experience" id="experience" aria-labelledby="experience-title">
+      <SectionHeading index="02" title="Experience" />
+      <div class="entry-list">
+        {
+          roles.map((role) => (
+            <article class="entry">
+              <div class="entry-label">{role.dates}</div>
+              <div class="entry-body">
+                <header class="entry-header">
+                  <div>
+                    <h3>{role.company}</h3>
+                    <p class="role">{role.role}</p>
+                  </div>
+                  <p class="tools">{role.tools}</p>
+                </header>
+                <ul>
+                  {role.bullets.map((bullet) => (
+                    <li>{bullet}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section focus" aria-labelledby="focus-title">
+      <SectionHeading index="03" title="Technical focus" />
+      <div class="focus-grid">
+        <div>
+          <h3>Languages</h3>
+          <p>Python, C/C++, Rust, Java, JavaScript/TypeScript, SQL, HTML/CSS, Bash</p>
+        </div>
+        <div>
+          <h3>ML &amp; frameworks</h3>
+          <p>
+            React, Vue, Node.js, Spring Boot, FastAPI, HuggingFace, PyTorch, TensorFlow,
+            LangGraph
+          </p>
+        </div>
+        <div>
+          <h3>Systems &amp; tools</h3>
+          <p>
+            AWS, Kubernetes, Docker, Git, CI/CD, parallelism, distributed systems,
+            microservices, RESTful APIs
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section education" aria-labelledby="education-title">
+      <SectionHeading index="04" title="Education" />
+      <div class="education-line">
+        <div>
+          <h3>University of Waterloo</h3>
+          <p>Computer Science, Honours, Co-operative Program</p>
+        </div>
+        <div class="education-meta">
+          <p>Sep 2024 — Present</p>
+          <p>GPA 3.9 / 4.0</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact" class="site-footer">
+    <p class="eyebrow">Available at</p>
+    <a class="contact-address" href="mailto:ian.chang@uwaterloo.ca">ian.chang@uwaterloo.ca</a>
+    <div class="footer-bottom">
+      <span>Yen Chang</span>
+      <span>Software Engineer</span>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <script>
+    const storageKey = 'yen-chang-theme';
+    const root = document.documentElement;
+    const themeOptions = document.querySelectorAll<HTMLButtonElement>('[data-theme-option]');
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const getResolvedTheme = (theme: string) =>
+      theme === 'system' ? (colorScheme.matches ? 'dark' : 'light') : theme;
+
+    const updateThemeColor = (theme: string) => {
+      themeColor?.setAttribute(
+        'content',
+        getResolvedTheme(theme) === 'dark' ? '#141513' : '#f4f1e8',
+      );
+    };
+
+    const setTheme = (theme: string, persist = true) => {
+      if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+      else root.removeAttribute('data-theme');
+
+      themeOptions.forEach((option) => {
+        option.setAttribute('aria-pressed', String(option.dataset.themeOption === theme));
+      });
+      updateThemeColor(theme);
+
+      if (persist) {
+        try {
+          localStorage.setItem(storageKey, theme);
+        } catch {
+          // The selected theme still applies for this visit if storage is unavailable.
+        }
+      }
+    };
+
+    let selectedTheme = root.dataset.theme ?? 'system';
+    setTheme(selectedTheme, false);
+
+    themeOptions.forEach((option) => {
+      option.addEventListener('click', () => {
+        const theme = option.dataset.themeOption;
+        if (theme) {
+          selectedTheme = theme;
+          setTheme(selectedTheme);
+        }
+      });
+    });
+
+    colorScheme.addEventListener('change', () => updateThemeColor(selectedTheme));
+  </script>
+</BaseLayout>

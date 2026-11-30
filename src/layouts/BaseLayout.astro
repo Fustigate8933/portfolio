@@ -1,0 +1,54 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Yen Chang — Software Engineer',
+  description = 'Software engineer and University of Waterloo Computer Science student.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta id="theme-color" name="theme-color" content="#f4f1e8" />
+    <script is:inline>
+      (() => {
+        const storageKey = 'yen-chang-theme';
+        const validThemes = new Set(['system', 'light', 'dark']);
+        let theme = 'system';
+
+        try {
+          const storedTheme = localStorage.getItem(storageKey);
+          if (storedTheme && validThemes.has(storedTheme)) theme = storedTheme;
+        } catch {
+          // Storage can be unavailable in privacy-restricted contexts.
+        }
+
+        if (theme !== 'system') document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.add('js');
+
+        const resolvedTheme =
+          theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', resolvedTheme === 'dark' ? '#141513' : '#f4f1e8');
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <slot />
+  </body>
+</html>
