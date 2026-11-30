@@ -213,6 +213,7 @@
   nav {
     display: flex;
     gap: clamp(0.8rem, 2vw, 1.75rem);
+    font-size: 0.8rem;
   }
 
   nav a,
