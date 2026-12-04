@@ -23,7 +23,16 @@ const projects = [
   },
 ];
 
-const roles = [
+type Role = {
+  company: string;
+  role: string;
+  dates: string;
+  tools: string;
+  bullets: string[];
+  paper?: string;
+};
+
+const roles: Role[] = [
   {
     company: 'TSMC',
     role: 'Software Engineer Intern',
@@ -62,6 +71,7 @@ const roles = [
     role: 'Computer Vision Research Student',
     dates: 'Feb 2023 — Aug 2023',
     tools: 'PyTorch · Diffusion Transformer',
+    paper: '/SinDiT.pdf',
     bullets: [
       'Created SinDiT, a PyTorch one-shot image-generation system adapting SinGAN and a Diffusion Transformer (DiT).',
       'Engineered the diffusion training and sampling loop, including timestep-conditioned noise injection, noise-prediction training, and exponential-moving-average sampling to generate image variations from one-shot inputs.',
@@ -162,6 +172,18 @@ const roles = [
                     <li>{bullet}</li>
                   ))}
                 </ul>
+                {role.paper && (
+                  <p class="link-row">
+                    <a
+                      href={role.paper}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label="SinDiT paper (PDF, opens in a new tab)"
+                    >
+                      Paper (PDF) <span aria-hidden="true">↗</span>
+                    </a>
+                  </p>
+                )}
               </div>
             </article>
           ))
