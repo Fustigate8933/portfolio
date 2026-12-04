@@ -25,6 +25,9 @@ test.describe('résumé homepage', () => {
       'href',
       'mailto:ian.chang@uwaterloo.ca',
     );
+    await expect(
+      page.getByRole('link', { name: 'Paper (PDF) (opens in a new tab)' }),
+    ).toHaveAttribute('href', '/SinDiT.pdf');
     await expect(page.locator('body')).not.toContainText(/\(\d{1,3}\)-\d{3}-\d{4}/);
 
     await page.getByRole('navigation').getByRole('link', { name: 'Experience' }).click();

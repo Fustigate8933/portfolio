@@ -29,7 +29,7 @@ type Role = {
   dates: string;
   tools: string;
   bullets: string[];
-  paper?: string;
+  documents?: { label: string; href: string }[];
 };
 
 const roles: Role[] = [
@@ -71,7 +71,7 @@ const roles: Role[] = [
     role: 'Computer Vision Research Student',
     dates: 'Feb 2023 — Aug 2023',
     tools: 'PyTorch · Diffusion Transformer',
-    paper: '/SinDiT.pdf',
+    documents: [{ label: 'Paper (PDF)', href: '/SinDiT.pdf' }],
     bullets: [
       'Created SinDiT, a PyTorch one-shot image-generation system adapting SinGAN and a Diffusion Transformer (DiT).',
       'Engineered the diffusion training and sampling loop, including timestep-conditioned noise injection, noise-prediction training, and exponential-moving-average sampling to generate image variations from one-shot inputs.',
@@ -172,16 +172,18 @@ const roles: Role[] = [
                     <li>{bullet}</li>
                   ))}
                 </ul>
-                {role.paper && (
+                {role.documents && (
                   <p class="link-row">
-                    <a
-                      href={role.paper}
-                      target="_blank"
-                      rel="noopener"
-                      aria-label="SinDiT paper (PDF, opens in a new tab)"
-                    >
-                      Paper (PDF) <span aria-hidden="true">↗</span>
-                    </a>
+                    {role.documents.map((document) => (
+                      <a
+                        href={document.href}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={`${document.label} (opens in a new tab)`}
+                      >
+                        {document.label} <span aria-hidden="true">↗</span>
+                      </a>
+                    ))}
                   </p>
                 )}
               </div>
