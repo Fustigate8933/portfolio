@@ -2,7 +2,14 @@
 import SectionHeading from '../components/SectionHeading.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const projects = [
+type Project = {
+  title: string;
+  tools: string;
+  bullets: string[];
+  media?: { src: string; poster: string; label: string; caption: string };
+};
+
+const projects: Project[] = [
   {
     title: 'vLLM Inference Engine',
     tools: 'PyTorch · Python · CUDA · C++',
@@ -11,6 +18,13 @@ const projects = [
       'Achieved a 2× improvement in model throughput over naive inference baselines by batching concurrent sequences into single GPU forward passes.',
       'Reduced peak memory usage from 1032MB to 967MB by implementing KV cache reuse to prevent full state recomputations during inference.',
     ],
+    media: {
+      src: '/vllm-demo.webm',
+      poster: '/vllm-demo.png',
+      label: 'Live streaming demo of the vLLM inference engine with a decode HUD',
+      caption:
+        'Live streaming demo: the HUD shows decode batch size rising to 8 under concurrent load.',
+    },
   },
   {
     title: 'High-Frequency ML Trading Engine',
@@ -145,6 +159,23 @@ const roles: Role[] = [
                     <li>{bullet}</li>
                   ))}
                 </ul>
+                {project.media && (
+                  <figure class="entry-media">
+                    <video
+                      src={project.media.src}
+                      poster={project.media.poster}
+                      width="1280"
+                      height="720"
+                      muted
+                      loop
+                      playsinline
+                      controls
+                      preload="metadata"
+                      aria-label={project.media.label}
+                    />
+                    <figcaption>{project.media.caption}</figcaption>
+                  </figure>
+                )}
               </div>
             </article>
           ))

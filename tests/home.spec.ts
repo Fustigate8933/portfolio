@@ -93,6 +93,12 @@ test.describe('résumé homepage', () => {
 
   test('matches the visual baseline', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveScreenshot('home.png', { fullPage: true, animations: 'disabled' });
+    // Native media controls paint buffered ranges inconsistently between runs, so mask the
+    // video surface; its size and position are still captured by the screenshot.
+    await expect(page).toHaveScreenshot('home.png', {
+      fullPage: true,
+      animations: 'disabled',
+      mask: [page.locator('video')],
+    });
   });
 });
