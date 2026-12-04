@@ -378,6 +378,30 @@
     content: '—';
   }
 
+  .entry-media {
+    margin-top: 1.65rem;
+  }
+
+  .entry-media video {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+
+  .entry-media figcaption {
+    max-width: 52ch;
+    margin-top: 0.85rem;
+    color: var(--quiet);
+    font-family: var(--mono);
+    font-size: clamp(0.78rem, 0.74rem + 0.12vw, 0.86rem);
+    letter-spacing: 0.055em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
   .focus-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
