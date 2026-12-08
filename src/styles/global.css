@@ -210,6 +210,23 @@
     text-decoration: none;
   }
 
+  .wordmark .logo {
+    height: 32px;
+    width: auto;
+    display: block;
+  }
+
+  /* Invert logo in light theme (signature is white, needs dark on light bg) */
+  :root[data-theme='light'] .wordmark .logo {
+    filter: invert(1);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .wordmark .logo {
+      filter: invert(1);
+    }
+  }
+
   nav {
     display: flex;
     gap: clamp(0.8rem, 2vw, 1.75rem);
@@ -488,6 +505,10 @@
       min-height: 4.25rem;
     }
 
+    .wordmark .logo {
+      height: 28px;
+    }
+
     .intro,
     .section-heading {
       grid-template-columns: 1fr;
@@ -545,6 +566,10 @@
   @media (max-width: 28rem) {
     .site-identity {
       gap: 0.5rem;
+    }
+
+    .wordmark .logo {
+      height: 24px;
     }
 
     .theme-control button {
