@@ -1,0 +1,546 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Blog writer (dev) — Yen Chang" description="Local-only blog post writer.">
+  <header class="site-header" aria-label="Site header">
+    <a class="wordmark" href="/">Yen Chang</a>
+    <nav aria-label="Primary navigation">
+      <a href="/blog/">Blog</a>
+      <a href="/">Résumé</a>
+    </nav>
+  </header>
+
+  <main id="content" class="admin-main">
+    <div class="admin-heading">
+      <p class="eyebrow">Local authoring tool</p>
+      <h1>Blog writer</h1>
+      <p class="admin-note">
+        This page only exists under <code>pnpm dev</code>. Saving writes a markdown file to
+        <code>src/content/blog/</code>.
+      </p>
+    </div>
+
+    <form id="post-form" class="admin-form" novalidate>
+      <div class="admin-grid">
+        <div class="admin-fields">
+          <div class="field">
+            <label for="title">Title</label>
+            <input id="title" name="title" type="text" required autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="slug">Slug</label>
+            <input
+              id="slug"
+              name="slug"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="slug-help"
+            />
+            <p id="slug-help" class="field-help">
+              Auto-generated from the title. Edit to override the URL.
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" required />
+          </div>
+
+          <div class="field">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="3" required></textarea>
+          </div>
+
+          <div class="field">
+            <label for="tags">Tags</label>
+            <input
+              id="tags"
+              name="tags"
+              type="text"
+              placeholder="comma-separated"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label for="body">Body (markdown)</label>
+            <textarea id="body" name="body" rows="18" spellcheck="true"></textarea>
+          </div>
+
+          <div class="admin-actions">
+            <button id="save" type="submit">Save post</button>
+            <p id="status" class="admin-status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <section class="preview-panel" aria-labelledby="preview-title">
+          <h2 id="preview-title" class="preview-label">Markdown preview</h2>
+          <div id="preview" class="markdown-preview">
+            <p class="preview-empty">Start typing to preview the post.</p>
+          </div>
+        </section>
+      </div>
+    </form>
+  </main>
+</BaseLayout>
+
+<script>
+  import { slugify } from '../lib/slug';
+
+  const form = document.querySelector<HTMLFormElement>('#post-form');
+  const titleInput = document.querySelector<HTMLInputElement>('#title');
+  const slugInput = document.querySelector<HTMLInputElement>('#slug');
+  const dateInput = document.querySelector<HTMLInputElement>('#date');
+  const descriptionInput = document.querySelector<HTMLTextAreaElement>('#description');
+  const tagsInput = document.querySelector<HTMLInputElement>('#tags');
+  const bodyInput = document.querySelector<HTMLTextAreaElement>('#body');
+  const preview = document.querySelector<HTMLDivElement>('#preview');
+  const status = document.querySelector<HTMLParagraphElement>('#status');
+  const saveButton = document.querySelector<HTMLButtonElement>('#save');
+
+  if (
+    !form ||
+    !titleInput ||
+    !slugInput ||
+    !dateInput ||
+    !descriptionInput ||
+    !tagsInput ||
+    !bodyInput ||
+    !preview ||
+    !status ||
+    !saveButton
+  ) {
+    throw new Error('Admin form is missing required elements.');
+  }
+
+  if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+
+  let slugEdited = false;
+
+  const syncSlugFromTitle = () => {
+    if (slugEdited) return;
+    slugInput.value = titleInput.value.trim() ? slugify(titleInput.value) : '';
+  };
+
+  titleInput.addEventListener('input', syncSlugFromTitle);
+  slugInput.addEventListener('input', () => {
+    slugEdited = slugInput.value.trim().length > 0;
+    if (!slugEdited) syncSlugFromTitle();
+  });
+
+  const escapeHtml = (text: string) =>
+    text.replace(
+      /[&<>"']/g,
+      (character) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ??
+        character,
+    );
+
+  const safeUrl = (url: string) => {
+    const decoded = url.trim();
+    if (/^(https?:\/\/|mailto:|\/|#)/i.test(decoded)) return decoded;
+    return null;
+  };
+
+  const formatInline = (text: string) => {
+    const tokens: string[] = [];
+    const stash = (html: string) => {
+      tokens.push(html);
+      return `\uE000${tokens.length - 1}\uE001`;
+    };
+
+    let value = escapeHtml(text);
+    value = value.replace(/`([^`\n]+)`/g, (_, code: string) => stash(`<code>${code}</code>`));
+    value = value.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, url: string) => {
+      const href = safeUrl(url);
+      return href ? stash(`<a href="${href}">${label}</a>`) : label;
+    });
+    value = value.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    value = value.replace(/(^|[^\w])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    value = value.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+    return value.replace(
+      /\uE000(\d+)\uE001/g,
+      (_, index: string) => tokens[Number(index)] ?? '',
+    );
+  };
+
+  const renderMarkdown = (source: string): string => {
+    const lines = source.replace(/\r\n?/g, '\n').split('\n');
+    const html: string[] = [];
+    let index = 0;
+
+    const isBlockStart = (line: string) =>
+      /^(#{1,6})\s+/.test(line) ||
+      /^```/.test(line) ||
+      /^\s*>/.test(line) ||
+      /^\s*[-*+]\s+/.test(line) ||
+      /^\s*\d+\.\s+/.test(line) ||
+      /^(-{3,}|\*{3,})$/.test(line.trim());
+
+    while (index < lines.length) {
+      const line = lines[index];
+
+      if (line.trim() === '') {
+        index += 1;
+        continue;
+      }
+
+      const fence = line.match(/^```(\S*)/);
+      if (fence) {
+        const language = fence[1] ?? '';
+        const code: string[] = [];
+        index += 1;
+        while (index < lines.length && !/^```/.test(lines[index])) {
+          code.push(lines[index]);
+          index += 1;
+        }
+        if (index < lines.length) index += 1;
+        const languageClass = language ? ` class="language-${escapeHtml(language)}"` : '';
+        html.push(`<pre><code${languageClass}>${escapeHtml(code.join('\n'))}</code></pre>`);
+        continue;
+      }
+
+      const heading = line.match(/^(#{1,6})\s+(.*)$/);
+      if (heading) {
+        const level = heading[1].length;
+        html.push(`<h${level}>${formatInline(heading[2])}</h${level}>`);
+        index += 1;
+        continue;
+      }
+
+      if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
+        html.push('<hr />');
+        index += 1;
+        continue;
+      }
+
+      if (/^\s*>/.test(line)) {
+        const quote: string[] = [];
+        while (index < lines.length && /^\s*>/.test(lines[index])) {
+          quote.push(lines[index].replace(/^\s*>\s?/, ''));
+          index += 1;
+        }
+        html.push(`<blockquote><p>${formatInline(quote.join(' '))}</p></blockquote>`);
+        continue;
+      }
+
+      if (/^\s*[-*+]\s+/.test(line)) {
+        const items: string[] = [];
+        while (index < lines.length && /^\s*[-*+]\s+/.test(lines[index])) {
+          items.push(lines[index].replace(/^\s*[-*+]\s+/, ''));
+          index += 1;
+        }
+        html.push(`<ul>${items.map((item) => `<li>${formatInline(item)}</li>`).join('')}</ul>`);
+        continue;
+      }
+
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items: string[] = [];
+        while (index < lines.length && /^\s*\d+\.\s+/.test(lines[index])) {
+          items.push(lines[index].replace(/^\s*\d+\.\s+/, ''));
+          index += 1;
+        }
+        html.push(`<ol>${items.map((item) => `<li>${formatInline(item)}</li>`).join('')}</ol>`);
+        continue;
+      }
+
+      const paragraph: string[] = [line];
+      index += 1;
+      while (
+        index < lines.length &&
+        lines[index].trim() !== '' &&
+        !isBlockStart(lines[index])
+      ) {
+        paragraph.push(lines[index]);
+        index += 1;
+      }
+      html.push(`<p>${formatInline(paragraph.join(' '))}</p>`);
+    }
+
+    return html.join('\n');
+  };
+
+  const updatePreview = () => {
+    const markdown = bodyInput.value.trim();
+    if (!markdown) {
+      preview.innerHTML = '<p class="preview-empty">Start typing to preview the post.</p>';
+      return;
+    }
+    preview.innerHTML = renderMarkdown(markdown);
+  };
+
+  bodyInput.addEventListener('input', updatePreview);
+  updatePreview();
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    status.dataset.state = isError ? 'error' : 'success';
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setStatus('');
+    saveButton.disabled = true;
+
+    try {
+      const response = await fetch('/api/admin/posts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          title: titleInput.value,
+          slug: slugInput.value,
+          date: dateInput.value,
+          description: descriptionInput.value,
+          tags: tagsInput.value,
+          body: bodyInput.value,
+        }),
+      });
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        slug?: string;
+        path?: string;
+      };
+
+      if (!response.ok) {
+        setStatus(result.error ?? `Save failed (${response.status}).`, true);
+        return;
+      }
+
+      setStatus(`Saved ${result.path ?? 'post'}. View it at /blog/${result.slug ?? ''}/`);
+      slugInput.value = result.slug ?? slugInput.value;
+      slugEdited = true;
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Save failed.', true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .admin-main {
+    padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(4rem, 8vw, 6rem);
+  }
+
+  .admin-heading {
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+
+  .admin-heading .eyebrow {
+    color: var(--accent);
+  }
+
+  .admin-heading h1 {
+    max-width: none;
+    margin-top: 0.75rem;
+    font-size: clamp(2.4rem, 4.5vw, 4rem);
+    letter-spacing: -0.06em;
+  }
+
+  .admin-note {
+    max-width: 44rem;
+    margin-top: 1rem;
+    color: var(--quiet);
+  }
+
+  .admin-note code,
+  .field-help code {
+    font-family: var(--mono);
+    font-size: 0.82em;
+  }
+
+  .admin-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 1.1rem;
+  }
+
+  label,
+  .preview-label {
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  textarea#body {
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible {
+    border-color: var(--accent);
+  }
+
+  .field-help {
+    color: var(--quiet);
+    font-size: 0.82rem;
+  }
+
+  .admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  button {
+    padding: 0.7rem 1.15rem;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  button:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+
+  .admin-status {
+    flex: 1 1 16rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+
+  .admin-status[data-state='success'] {
+    color: var(--accent);
+  }
+
+  .admin-status[data-state='error'] {
+    color: var(--ink);
+  }
+
+  .preview-panel {
+    position: sticky;
+    top: 1.5rem;
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+
+  .preview-label {
+    margin-bottom: 1rem;
+    color: var(--accent);
+  }
+
+  .markdown-preview {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
+
+  .markdown-preview :global(p),
+  .markdown-preview :global(ul),
+  .markdown-preview :global(ol),
+  .markdown-preview :global(blockquote),
+  .markdown-preview :global(pre) {
+    margin-top: 0.85rem;
+  }
+
+  .markdown-preview :global(> :first-child) {
+    margin-top: 0;
+  }
+
+  .markdown-preview :global(h1),
+  .markdown-preview :global(h2),
+  .markdown-preview :global(h3) {
+    margin-top: 1.4rem;
+    font-size: 1.35rem;
+    letter-spacing: -0.03em;
+  }
+
+  .markdown-preview :global(ul),
+  .markdown-preview :global(ol) {
+    padding-left: 1.3rem;
+  }
+
+  .markdown-preview :global(blockquote) {
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--accent);
+    color: var(--quiet);
+  }
+
+  .markdown-preview :global(code) {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+
+  .markdown-preview :global(pre) {
+    overflow-x: auto;
+    padding: 0.85rem;
+    border: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  }
+
+  .markdown-preview :global(pre code) {
+    font-size: 0.78rem;
+  }
+
+  .markdown-preview :global(a) {
+    color: var(--accent);
+  }
+
+  .preview-empty {
+    color: var(--quiet);
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 60rem) {
+    .admin-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .preview-panel {
+      position: static;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,81 @@
+---
+import { getCollection } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import {
+  formatPostDate,
+  formatReadingTime,
+  getReadingTime,
+  isVisiblePost,
+  resolveBlogSlugs,
+  sortPostsNewestFirst,
+} from '../../lib/blog';
+
+const includeDrafts = import.meta.env.DEV;
+const entries = (await getCollection('blog')).filter((entry) =>
+  isVisiblePost(entry, includeDrafts),
+);
+const slugs = resolveBlogSlugs(entries);
+const posts = sortPostsNewestFirst(entries).map((entry) => ({
+  entry,
+  slug: slugs.get(entry.id) ?? entry.id,
+  readingTime: getReadingTime(entry.body),
+}));
+---
+
+<BlogLayout
+  title="Blog — Yen Chang"
+  description="Writing by Yen Chang on software engineering, systems, and machine learning."
+>
+  <main id="content">
+    <section class="intro blog-intro" aria-labelledby="blog-title">
+      <div class="intro-meta">
+        <p class="eyebrow">
+          Writing / {`${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`}
+        </p>
+        <p>Waterloo, Ontario</p>
+      </div>
+      <div class="intro-copy">
+        <p class="kicker">Notes</p>
+        <h1 id="blog-title">Blog</h1>
+        <p class="lede">
+          Notes on software engineering, systems, and machine learning, written in the open.
+        </p>
+      </div>
+    </section>
+
+    <section class="section blog-section" aria-label="Posts">
+      {
+        posts.length === 0 ? (
+          <p class="blog-empty">No posts yet.</p>
+        ) : (
+          <ol class="post-list">
+            {posts.map(({ entry, slug, readingTime }) => (
+              <li class="post-item">
+                <div class="post-item-meta">
+                  <time datetime={entry.data.date.toISOString()}>
+                    {formatPostDate(entry.data.date)}
+                  </time>
+                  <span>{formatReadingTime(readingTime)}</span>
+                  {entry.data.draft && <span class="draft-label">Draft</span>}
+                </div>
+                <div class="post-item-body">
+                  <h2>
+                    <a href={`/blog/${slug}/`}>{entry.data.title}</a>
+                  </h2>
+                  <p>{entry.data.description}</p>
+                  {entry.data.tags && entry.data.tags.length > 0 && (
+                    <ul class="tag-list" aria-label="Tags">
+                      {entry.data.tags.map((tag) => (
+                        <li class="tag">{tag}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+    </section>
+  </main>
+</BlogLayout>

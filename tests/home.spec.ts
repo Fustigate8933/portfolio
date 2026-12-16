@@ -5,8 +5,14 @@ test.describe('résumé homepage', () => {
   test('exposes the essential navigation and contact links', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page).toHaveTitle('Yen Chang — Software Engineer');
+    await expect(page).toHaveTitle('Yen Chang');
     await expect(page.getByRole('heading', { level: 1, name: /Yen Chang/i })).toBeVisible();
+    await expect(
+      page.getByText(
+        'Computer Science student at the University of Waterloo building reliable software, agentic developer tools, and high-performance ML systems.',
+        { exact: true },
+      ),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: /^GitHub/ })).toHaveAttribute(
       'href',
       'https://github.com/Fustigate8933',
@@ -19,6 +25,9 @@ test.describe('résumé homepage', () => {
       'href',
       'mailto:ian.chang@uwaterloo.ca',
     );
+    await expect(
+      page.getByRole('link', { name: 'Paper (PDF) (opens in a new tab)' }),
+    ).toHaveAttribute('href', '/SinDiT.pdf');
     await expect(page.locator('body')).not.toContainText(/\(\d{1,3}\)-\d{3}-\d{4}/);
 
     await page.getByRole('navigation').getByRole('link', { name: 'Experience' }).click();
@@ -84,6 +93,12 @@ test.describe('résumé homepage', () => {
 
   test('matches the visual baseline', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveScreenshot('home.png', { fullPage: true, animations: 'disabled' });
+    // Native media controls paint buffered ranges inconsistently between runs, so mask the
+    // video surface; its size and position are still captured by the screenshot.
+    await expect(page).toHaveScreenshot('home.png', {
+      fullPage: true,
+      animations: 'disabled',
+      mask: [page.locator('video')],
+    });
   });
 });

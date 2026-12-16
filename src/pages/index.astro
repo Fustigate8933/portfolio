@@ -1,8 +1,16 @@
 ---
 import SectionHeading from '../components/SectionHeading.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const projects = [
+type Project = {
+  title: string;
+  tools: string;
+  bullets: string[];
+  media?: { src: string; poster: string; label: string; caption: string };
+};
+
+const projects: Project[] = [
   {
     title: 'vLLM Inference Engine',
     tools: 'PyTorch · Python · CUDA · C++',
@@ -11,6 +19,12 @@ const projects = [
       'Achieved a 2× improvement in model throughput over naive inference baselines by batching concurrent sequences into single GPU forward passes.',
       'Reduced peak memory usage from 1032MB to 967MB by implementing KV cache reuse to prevent full state recomputations during inference.',
     ],
+    media: {
+      src: '/vllm-demo.webm',
+      poster: '/vllm-demo.png',
+      label: 'Live streaming demo of the vLLM inference engine with a decode HUD',
+      caption: 'DEMO: the HUD shows decode batch size rising to 8 under concurrent load.',
+    },
   },
   {
     title: 'High-Frequency ML Trading Engine',
@@ -23,7 +37,16 @@ const projects = [
   },
 ];
 
-const roles = [
+type Role = {
+  company: string;
+  role: string;
+  dates: string;
+  tools: string;
+  bullets: string[];
+  documents?: { label: string; href: string }[];
+};
+
+const roles: Role[] = [
   {
     company: 'TSMC',
     role: 'Software Engineer Intern',
@@ -62,6 +85,7 @@ const roles = [
     role: 'Computer Vision Research Student',
     dates: 'Feb 2023 — Aug 2023',
     tools: 'PyTorch · Diffusion Transformer',
+    documents: [{ label: 'Paper (PDF)', href: '/SinDiT.pdf' }],
     bullets: [
       'Created SinDiT, a PyTorch one-shot image-generation system adapting SinGAN and a Diffusion Transformer (DiT).',
       'Engineered the diffusion training and sampling loop, including timestep-conditioned noise injection, noise-prediction training, and exponential-moving-average sampling to generate image variations from one-shot inputs.',
@@ -72,21 +96,7 @@ const roles = [
 ---
 
 <BaseLayout>
-  <header class="site-header" aria-label="Site header">
-    <div class="site-identity">
-      <div class="theme-control" role="group" aria-label="Theme preference">
-        <button type="button" data-theme-option="system" aria-pressed="true">System</button>
-        <button type="button" data-theme-option="light" aria-pressed="false">Light</button>
-        <button type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
-      </div>
-      <a class="wordmark" href="#top">Yen Chang</a>
-    </div>
-    <nav aria-label="Primary navigation">
-      <a href="#work">Work</a>
-      <a href="#experience">Experience</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
+  <SiteHeader homepage />
 
   <main id="content">
     <section class="intro" id="top" aria-labelledby="page-title">
@@ -98,8 +108,8 @@ const roles = [
         <p class="kicker">Software Engineer</p>
         <h1 id="page-title">Yen<br />Chang</h1>
         <p class="lede">
-          Computer Science student at the University of Waterloo working across GPU inference,
-          market-data ML systems, and production software.
+          Computer Science student at the University of Waterloo building reliable software,
+          agentic developer tools, and high-performance ML systems.
         </p>
         <div class="link-row" aria-label="Professional links">
           <a href="#experience">Résumé <span aria-hidden="true">↘</span></a>
@@ -135,6 +145,23 @@ const roles = [
                     <li>{bullet}</li>
                   ))}
                 </ul>
+                {project.media && (
+                  <figure class="entry-media">
+                    <video
+                      src={project.media.src}
+                      poster={project.media.poster}
+                      width="1280"
+                      height="720"
+                      muted
+                      loop
+                      playsinline
+                      controls
+                      preload="metadata"
+                      aria-label={project.media.label}
+                    />
+                    <figcaption>{project.media.caption}</figcaption>
+                  </figure>
+                )}
               </div>
             </article>
           ))
@@ -162,6 +189,20 @@ const roles = [
                     <li>{bullet}</li>
                   ))}
                 </ul>
+                {role.documents && (
+                  <p class="link-row">
+                    {role.documents.map((document) => (
+                      <a
+                        href={document.href}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={`${document.label} (opens in a new tab)`}
+                      >
+                        {document.label} <span aria-hidden="true">↗</span>
+                      </a>
+                    ))}
+                  </p>
+                )}
               </div>
             </article>
           ))
@@ -217,55 +258,4 @@ const roles = [
       <a href="#top">Back to top ↑</a>
     </div>
   </footer>
-
-  <script>
-    const storageKey = 'yen-chang-theme';
-    const root = document.documentElement;
-    const themeOptions = document.querySelectorAll<HTMLButtonElement>('[data-theme-option]');
-    const themeColor = document.querySelector('meta[name="theme-color"]');
-    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
-
-    const getResolvedTheme = (theme: string) =>
-      theme === 'system' ? (colorScheme.matches ? 'dark' : 'light') : theme;
-
-    const updateThemeColor = (theme: string) => {
-      themeColor?.setAttribute(
-        'content',
-        getResolvedTheme(theme) === 'dark' ? '#141513' : '#f4f1e8',
-      );
-    };
-
-    const setTheme = (theme: string, persist = true) => {
-      if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
-      else root.removeAttribute('data-theme');
-
-      themeOptions.forEach((option) => {
-        option.setAttribute('aria-pressed', String(option.dataset.themeOption === theme));
-      });
-      updateThemeColor(theme);
-
-      if (persist) {
-        try {
-          localStorage.setItem(storageKey, theme);
-        } catch {
-          // The selected theme still applies for this visit if storage is unavailable.
-        }
-      }
-    };
-
-    let selectedTheme = root.dataset.theme ?? 'system';
-    setTheme(selectedTheme, false);
-
-    themeOptions.forEach((option) => {
-      option.addEventListener('click', () => {
-        const theme = option.dataset.themeOption;
-        if (theme) {
-          selectedTheme = theme;
-          setTheme(selectedTheme);
-        }
-      });
-    });
-
-    colorScheme.addEventListener('change', () => updateThemeColor(selectedTheme));
-  </script>
 </BaseLayout>
