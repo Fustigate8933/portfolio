@@ -1,5 +1,6 @@
 ---
 import SectionHeading from '../components/SectionHeading.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 type Project = {
@@ -96,23 +97,7 @@ const roles: Role[] = [
 ---
 
 <BaseLayout>
-  <header class="site-header" aria-label="Site header">
-    <div class="site-identity">
-      <div class="theme-control" role="group" aria-label="Theme preference">
-        <button type="button" data-theme-option="system" aria-pressed="true">System</button>
-        <button type="button" data-theme-option="light" aria-pressed="false">Light</button>
-        <button type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
-      </div>
-      <a class="wordmark" href="#top" aria-label="Yen Chang - Home">
-        <img src="/signature.png" alt="Yen Chang" class="logo" />
-      </a>
-    </div>
-    <nav aria-label="Primary navigation">
-      <a href="#work">Work</a>
-      <a href="#experience">Experience</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
+  <SiteHeader homepage />
 
   <main id="content">
     <section class="intro" id="top" aria-labelledby="page-title">
@@ -274,55 +259,4 @@ const roles: Role[] = [
       <a href="#top">Back to top ↑</a>
     </div>
   </footer>
-
-  <script>
-    const storageKey = 'yen-chang-theme';
-    const root = document.documentElement;
-    const themeOptions = document.querySelectorAll<HTMLButtonElement>('[data-theme-option]');
-    const themeColor = document.querySelector('meta[name="theme-color"]');
-    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
-
-    const getResolvedTheme = (theme: string) =>
-      theme === 'system' ? (colorScheme.matches ? 'dark' : 'light') : theme;
-
-    const updateThemeColor = (theme: string) => {
-      themeColor?.setAttribute(
-        'content',
-        getResolvedTheme(theme) === 'dark' ? '#141513' : '#f4f1e8',
-      );
-    };
-
-    const setTheme = (theme: string, persist = true) => {
-      if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
-      else root.removeAttribute('data-theme');
-
-      themeOptions.forEach((option) => {
-        option.setAttribute('aria-pressed', String(option.dataset.themeOption === theme));
-      });
-      updateThemeColor(theme);
-
-      if (persist) {
-        try {
-          localStorage.setItem(storageKey, theme);
-        } catch {
-          // The selected theme still applies for this visit if storage is unavailable.
-        }
-      }
-    };
-
-    let selectedTheme = root.dataset.theme ?? 'system';
-    setTheme(selectedTheme, false);
-
-    themeOptions.forEach((option) => {
-      option.addEventListener('click', () => {
-        const theme = option.dataset.themeOption;
-        if (theme) {
-          selectedTheme = theme;
-          setTheme(selectedTheme);
-        }
-      });
-    });
-
-    colorScheme.addEventListener('change', () => updateThemeColor(selectedTheme));
-  </script>
 </BaseLayout>

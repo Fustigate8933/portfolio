@@ -1,0 +1,70 @@
+---
+import { getCollection, render } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import {
+  type BlogEntry,
+  formatPostDate,
+  formatReadingTime,
+  getReadingTime,
+  isVisiblePost,
+  resolveBlogSlugs,
+} from '../../lib/blog';
+
+export async function getStaticPaths() {
+  const includeDrafts = import.meta.env.DEV;
+  const entries = (await getCollection('blog')).filter((entry) =>
+    isVisiblePost(entry, includeDrafts),
+  );
+  const slugs = resolveBlogSlugs(entries);
+
+  return entries.map((entry) => ({
+    params: { slug: slugs.get(entry.id) ?? entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: BlogEntry;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const date = formatPostDate(entry.data.date);
+const readingTime = getReadingTime(entry.body);
+---
+
+<BlogLayout title={`${entry.data.title} — Yen Chang`} description={entry.data.description}>
+  <main id="content">
+    <article class="post">
+      <header class="post-header">
+        <div class="post-meta">
+          <p class="eyebrow"><a href="/blog/">Blog</a></p>
+          <time datetime={entry.data.date.toISOString()}>{date}</time>
+          <p>{formatReadingTime(readingTime)}</p>
+          {entry.data.draft && <p class="draft-label">Draft</p>}
+          {
+            entry.data.tags && entry.data.tags.length > 0 && (
+              <ul class="tag-list" aria-label="Tags">
+                {entry.data.tags.map((tag) => (
+                  <li class="tag">{tag}</li>
+                ))}
+              </ul>
+            )
+          }
+        </div>
+        <div class="post-title">
+          <h1>{entry.data.title}</h1>
+          <p class="lede">{entry.data.description}</p>
+        </div>
+      </header>
+
+      <div class="post-body prose">
+        <Content />
+      </div>
+
+      <footer class="post-footer">
+        <a class="back-link" href="/blog/">← All posts</a>
+      </footer>
+    </article>
+  </main>
+</BlogLayout>
